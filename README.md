@@ -18,7 +18,7 @@
 
 ## الإعداد على Vercel
 
-- قاعدة البيانات: Vercel Blob (خاصة)، بتضيف `BLOB_READ_WRITE_TOKEN` لوحدها.
+- قاعدة البيانات: Postgres (Neon) للطلبات والمنيو عن طريق `DATABASE_URL`، وVercel Blob (خاص) لصور الأصناف عن طريق `BLOB_READ_WRITE_TOKEN`. لو `DATABASE_URL` مش موجود، كل حاجة بتتخزن في Blob.
 - `ADMIN_PASSWORD`: باسورد لوحة التحكم، بيتحط من Settings ← Environment Variables.
 
 ## التشغيل محليًا
