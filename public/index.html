@@ -1265,7 +1265,12 @@ function buildChrome(){
  $$('.wa-float,[data-wa]').forEach(a=>a.href='https://wa.me/'+SHOP.wa);
  buildMnav();
 }
-{const a=$('#ann');let i=0;const first=()=>{a.classList.toggle('shut',!SHOP.open);a.innerHTML='';const d=document.createElement('div');d.textContent=SHOP.open?ANN[0]:SHOP.closedMsg;a.append(d)};first();window.__annReset=first;if(!RM)setInterval(()=>{if(!SHOP.open||ANN.length<2)return;const old=a.firstElementChild;i=(i+1)%ANN.length;const n=document.createElement('div');n.className='in';n.textContent=ANN[i];a.append(n);requestAnimationFrame(()=>requestAnimationFrame(()=>{old.classList.add('out');n.classList.remove('in')}));setTimeout(()=>old.remove(),700)},4200)}
+{const a=$('#ann');let i=0;
+ /* one line at a time: every tick first drops anything left from a round the browser cut short (background tab, sleep), so lines can never pile up */
+ const tidy=()=>{while(a.children.length>1)a.firstElementChild.remove();const c=a.firstElementChild;if(c)c.className=''};
+ const first=()=>{a.classList.toggle('shut',!SHOP.open);i=0;const d=document.createElement('div');d.textContent=SHOP.open?ANN[0]:SHOP.closedMsg;a.replaceChildren(d)};first();window.__annReset=first;
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)tidy()});
+ if(!RM)setInterval(()=>{if(document.hidden||!SHOP.open||ANN.length<2)return;tidy();const old=a.firstElementChild;i=(i+1)%ANN.length;const n=document.createElement('div');n.className='in';n.textContent=ANN[i];a.append(n);n.getBoundingClientRect();if(old)old.classList.add('out');n.classList.remove('in');setTimeout(()=>{if(old&&old.isConnected&&a.lastElementChild!==old)old.remove()},700)},4200)}
 function tween(el,to){if(RM){el.textContent=money(to)+' ج';el._v=to;return}const from=el._v||0,t0=performance.now();el._v=to;cancelAnimationFrame(el._r);const f=t=>{const k=Math.min(1,(t-t0)/450),e=1-Math.pow(1-k,3);el.textContent=money(from+(to-from)*e)+' ج';if(k<1)el._r=requestAnimationFrame(f)};el._r=requestAnimationFrame(f)}
 function refreshBadges(){const t=totals();$$('[data-cnt]').forEach(b=>{b.dataset.n=t.n;b.textContent=t.n});$$('[data-fav]').forEach(b=>{b.dataset.n=favs.size;b.textContent=favs.size});
  for(const el of[$('#hTot'),$('#fTot')]){if(t.n)tween(el,t.tot);else{el._v=0;cancelAnimationFrame(el._r);el.textContent='السلة'}}}
