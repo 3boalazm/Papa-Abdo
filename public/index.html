@@ -186,7 +186,8 @@ h2{font-size:clamp(30px,4.2vw,46px)}
 .fav.on{color:var(--red)}.fav.on .i{fill:var(--red)}
 .fav:active{transform:scale(.75)}
 .cb{padding:12px 14px 14px;display:flex;flex-direction:column;gap:3px;flex:1}
-.cb small{color:var(--dim);font-size:12.5px;font-weight:700}
+.cb small{display:block;color:var(--dim);font-size:12.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.usz{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:800;color:var(--mute);padding:5px 12px;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid var(--line)}.usz .i{width:15px;height:15px;color:var(--gold)}
 .cb h3{font:800 18px/1.35 var(--fb)}
 .cb h3 a{text-decoration:none}
 .cb p{margin:0;color:var(--dim);font-size:13.5px;line-height:1.55;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
@@ -861,10 +862,10 @@ function applyCatalog(c){
  ANN=(s.ann||[]).length?s.ann:['توصيل لحد باب البيت'];
  CATS=[...(c.cats||[])].sort((a,b)=>(a.ord||0)-(b.ord||0));
  const ids=new Set(CATS.map(x=>x.id));
- P=(c.products||[]).filter(p=>!p.hidden&&ids.has(p.c)).sort((a,b)=>(a.ord||0)-(b.ord||0)).map(p=>({...p,u:p.u==='pk'?'pk':'kg',cuts:p.cuts&&p.cuts.length?p.cuts:null,im:p.im&&p.im.length?p.im:['badge'],uses:p.uses||[]}));
+ P=(c.products||[]).filter(p=>!p.hidden&&ids.has(p.c)).sort((a,b)=>(a.ord||0)-(b.ord||0)).map(p=>({...p,u:p.u==='pk'?'pk':'kg',ul:p.u==='pk'?(String(p.ul||'').trim()||'باكو'):'',st:p.u==='pk'?1:([.25,.5,1].includes(+p.st)?+p.st:.5),us:String(p.us||'').trim(),cuts:p.cuts&&p.cuts.length?p.cuts:null,im:p.im&&p.im.length?p.im:['badge'],uses:p.uses||[]}));
  M=Object.fromEntries(P.map(p=>[p.id,p]));
  CATS=CATS.filter(x=>P.some(p=>p.c===x.id));
- BUNDLES=(c.bundles||[]).filter(b=>b.on!==false&&b.items.length&&b.items.every(([id])=>M[id]));
+ BUNDLES=(c.bundles||[]).filter(b=>b.on!==false&&b.items.length&&b.items.every(([id])=>M[id])).map(b=>({...b,items:b.items.map(([id,q])=>[id,Math.max(stp(M[id]),rq(q,M[id]))])}));
  PICKS=P.filter(p=>p.featured).map(p=>p.id);if(!PICKS.length)PICKS=P.slice(0,8).map(p=>p.id);
  WALL=WALL0.filter(([,id])=>M[id]);
  FAQ=[
@@ -885,9 +886,11 @@ const ic=(n,c='')=>`<svg class="i ${c}" aria-hidden="true"><use href="#i-${n}"/>
 const src=n=>/^media\/[a-z0-9]{10,40}\.(webp|jpg|png)$/.test(n)?'/api/media?p='+encodeURIComponent(n):/^[a-z0-9_]{1,40}$/.test(n)?`img/${n}.webp`:'img/badge.webp';
 const pimg=p=>src(p.im[0]);
 const kg=p=>p.u!=='pk';
-const stp=p=>kg(p)?.5:1;
-const unit=p=>kg(p)?'كجم':'باكو';
-const fq=(q,p)=>kg(p)?(q===.5?'نص كيلو':(Number.isInteger(q)?q:q.toFixed(1))+' كجم'):q+' باكو';
+const stp=p=>kg(p)?(p.st||.5):1;
+const rq=(q,p)=>{const s=stp(p);return Math.round(Math.round(q/s)*s*100)/100};
+const unit=p=>kg(p)?'كجم':(p.ul||'باكو');
+const fq=(q,p)=>kg(p)?(q===.25?'ربع كيلو':q===.5?'نص كيلو':q===.75?'750 جرام':(Number.isInteger(q)?q:+q.toFixed(2))+' كجم'):q+' '+unit(p);
+const usz=p=>p.us?(kg(p)?p.us:'كل '+unit(p)+': '+p.us):'';
 const money=n=>(Math.round((+n||0)*100)/100).toLocaleString('en-US',{maximumFractionDigits:2});
 const onSale=p=>!!(p.sale&&p.sale<p.p&&(!p.saleEnd||new Date(p.saleEnd+'T23:59:59+02:00')>=new Date()));
 const ep=p=>onSale(p)?p.sale:p.p;
@@ -908,7 +911,7 @@ const pairsFor=p=>[...P.filter(x=>x.c===p.c&&x.id!==p.id&&!out(x)),...P.filter(x
 /* ===== state ===== */
 applyCatalog(SEED);
 let cart=ld('pa2_cart',[]);
-const pruneCart=()=>{cart=cart.filter(l=>l.t==='b'?l.items.every(id=>M[id]):!!M[l.id])};pruneCart();
+const pruneCart=()=>{cart=cart.filter(l=>l.t==='b'?l.items.every(id=>M[id]&&kg(M[id])):!!M[l.id]);cart.forEach(l=>{if(l.t==='i')l.q=Math.max(stp(M[l.id]),rq(l.q,M[l.id]))})};pruneCart();
 let favs=new Set(ld('pa2_favs',[]));
 let recent=ld('pa2_recent',[]);
 let orders=ld('pa3_orders',[]);
@@ -924,7 +927,7 @@ const qIn=id=>cart.filter(l=>l.t==='i'&&l.id===id).reduce((s,l)=>s+l.q,0);
 const boxOf=id=>BOXES.find(b=>b.id===id);
 const boxRaw=items=>items.reduce((s,id)=>s+(M[id]?ep(M[id]):0),0);
 function totals(){let gross=0,save=0;for(const l of cart){if(l.t==='i')gross+=ep(M[l.id])*l.q;else{const r=boxRaw(l.items)*l.q;gross+=r;save+=r*boxOf(l.size).off}}const sub=gross-save;const del=sub===0?0:(sub>=SHOP.freeOver?0:SHOP.fee);return{gross,save,sub,del,tot:sub+del,n:cart.length}}
-function setQ(id,q,cut='',note){if(q>0&&M[id]&&out(M[id])&&!cart.some(l=>l.id===id)){toast('الصنف ده خلص دلوقتي',{icon:'x'});return}q=Math.max(0,Math.round(q*2)/2);const k=lineKey(id,cut);const l=cart.find(l=>l.k===k);if(q<=0){if(l)cart=cart.filter(x=>x!==l)}else if(l){l.q=q;if(note!==undefined)l.note=note}else cart.push({k,t:'i',id,q,cut,note:note||''})}
+function setQ(id,q,cut='',note){if(q>0&&M[id]&&out(M[id])&&!cart.some(l=>l.id===id)){toast('الصنف ده خلص دلوقتي',{icon:'x'});return}const pq=M[id];q=q>0?(pq?Math.max(stp(pq),rq(q,pq)):q):0;const k=lineKey(id,cut);const l=cart.find(l=>l.k===k);if(q<=0){if(l)cart=cart.filter(x=>x!==l)}else if(l){l.q=q;if(note!==undefined)l.note=note}else cart.push({k,t:'i',id,q,cut,note:note||''})}
 function commit(){sv('pa2_cart',cart);refresh()}
 
 /* ===== shared templates ===== */
@@ -937,7 +940,7 @@ function card(p,i=0){const second=p.im[1]&&!p.im[1].startsWith('post_')?`<img sr
  return `<article class="card${out(p)?' is-out':''}" style="--i:${i}">
  <a class="ph" href="#p-${p.id}" data-vt="${p.id}" aria-label="${esc(p.n)}"><img src="${pimg(p)}" alt="${esc(p.n)}" loading="lazy">${second}${badge(p)}<span class="tag">${ic(T[p.t][1])}${T[p.t][0]}</span></a>
  <button class="fav ${favs.has(p.id)?'on':''}" data-act="fav" data-id="${p.id}" aria-pressed="${favs.has(p.id)}" aria-label="المفضلة: ${esc(p.n)}">${ic('heart')}</button>
- <div class="cb"><small>${esc(catOf(p.c).n)}</small><h3><a href="#p-${p.id}" data-vt="${p.id}">${esc(p.n)}</a></h3><p>${esc(p.d)}</p><div class="cf" data-cf="${p.id}">${foot(p)}</div></div></article>`}
+ <div class="cb"><small>${esc(catOf(p.c).n)}${p.us?' · '+esc(usz(p)):''}</small><h3><a href="#p-${p.id}" data-vt="${p.id}">${esc(p.n)}</a></h3><p>${esc(p.d)}</p><div class="cf" data-cf="${p.id}">${foot(p)}</div></div></article>`}
 const bundleTot=b=>b.items.reduce((s,[id,q])=>s+ep(M[id])*q,0);
 function bundleCard(b,i){const tot=bundleTot(b);
  return `<article class="bc rv" style="--a:${esc(b.a)}"><div class="stk">${b.items.map(([id])=>`<img src="${pimg(M[id])}" alt="" loading="lazy">`).join('')}</div>
@@ -1027,7 +1030,7 @@ function tilt(c){c.addEventListener('pointermove',e=>{const r=c.getBoundingClien
 V.product=id=>{const p=M[id];if(!p)return V.nf();
  if(pd.id!==id){const inC=cart.find(l=>l.t==='i'&&l.id===id);pd={id,q:inC?inC.q:1,cut:inC?inC.cut:'',img:0,note:inC?inC.note||'':''}}
  recent=[id,...recent.filter(x=>x!==id)].slice(0,8);sv('pa2_recent',recent);
- const c=catOf(p.c),wts=kg(p)?[.5,1,1.5,2,3,5]:[1,2,3,5,10];
+ const c=catOf(p.c),wts=!kg(p)?[1,2,3,5,10]:stp(p)===.25?[.25,.5,1,1.5,2,3]:stp(p)===1?[1,2,3,4,5,10]:[.5,1,1.5,2,3,5];
  const pairs=pairsFor(p);
  const rec=recent.filter(x=>x!==id&&M[x]).slice(0,4).map(x=>M[x]);
  return `<div class="wrap">${crumbs([['المتجر','shop'],[esc(c.n),'shop-'+c.id],[esc(p.n)]])}
@@ -1039,7 +1042,7 @@ V.product=id=>{const p=M[id];if(!p)return V.nf();
   <div class="pinfo">
    <a class="pcat" href="#shop-${c.id}">${esc(c.n)}</a>
    <h1>${esc(p.n)}</h1>
-   <div class="prow">${priceHTML(p,1)}${onSale(p)?`<span class="flag-in">وفّر ${pct(p)}%${p.saleEnd?' · لحد '+new Date(p.saleEnd).toLocaleDateString('ar-EG',{day:'numeric',month:'long'}):''}</span>`:''}${out(p)?`<span class="avail no">خلص دلوقتي</span>`:p.stock==='low'?`<span class="avail lim">حسب التوافر، الكمية محدودة</span>`:`<span class="avail">متوفر</span>`}</div>
+   <div class="prow">${priceHTML(p,1)}${p.us?`<span class="usz">${ic('box')}${esc(usz(p))}</span>`:''}${onSale(p)?`<span class="flag-in">وفّر ${pct(p)}%${p.saleEnd?' · لحد '+new Date(p.saleEnd).toLocaleDateString('ar-EG',{day:'numeric',month:'long'}):''}</span>`:''}${out(p)?`<span class="avail no">خلص دلوقتي</span>`:p.stock==='low'?`<span class="avail lim">حسب التوافر، الكمية محدودة</span>`:`<span class="avail">متوفر</span>`}</div>
    <p class="d">${esc(p.d)}</p>
    <div><span class="lbl">بيتعمل منه</span><div class="uses">${p.uses.map(u=>`<span>${esc(u)}</span>`).join('')}</div></div>
    ${p.cuts?`<div><span class="lbl">اختار القطعية</span><div class="opts" id="cuts">${p.cuts.map(x=>`<button class="opt ${pd.cut===x?'on':''}" data-act="cut" data-v="${esc(x)}" aria-pressed="${pd.cut===x}">${esc(x)}</button>`).join('')}</div></div>`:''}
@@ -1187,7 +1190,7 @@ async function placeOrder(){if(placing)return;if(!SHOP.open){toast(SHOP.closedMs
   const d=await r.json().catch(()=>({}));
   if(!r.ok){placing=false;if(btn){btn.classList.remove('dis');btn.innerHTML=ic('check')+' أكد الطلب'}
    if(r.status>=500||!d.msg)throw new Error('net');
-   toast(d.msg,{icon:'x',ms:4500});if(['gone','out','box_item','cut'].includes(d.error)){const c=await fetchCatalog();if(c){applyCatalog(c);pruneCart();commit()}location.hash='cart'}return}
+   toast(d.msg,{icon:'x',ms:4500});if(['gone','out','box_item','cut','qty'].includes(d.error)){const c=await fetchCatalog();if(c){applyCatalog(c);pruneCart();commit()}location.hash='cart'}return}
   rec={id:d.order.id,phone:ph,online:true,date:Date.now(),items:JSON.parse(JSON.stringify(cart)),n:cart.length,tot:d.order.totals.tot,status:d.order.status,history:d.order.history,lines:d.order.lines,totals:d.order.totals,msg:d.msg,url:d.wa};
  }catch(e){
   if(e.message!=='net'&&e.name!=='TypeError'){placing=false;return}
@@ -1329,7 +1332,7 @@ document.addEventListener('click',e=>{
   if(g.animate&&!RM){g.animate([{opacity:1},{opacity:0}],{duration:140}).onfinish=()=>{sw();g.animate([{opacity:0,transform:'scale(1.04)'},{opacity:1,transform:'scale(1)'}],{duration:320,easing:'ease-out'})}}else sw();break}
  case'cut':pd.cut=a.dataset.v;$$('#cuts .opt').forEach(b=>{b.classList.toggle('on',b===a);b.setAttribute('aria-pressed',b===a)});const ex=cart.find(l=>l.k===lineKey(pd.id,pd.cut));if(ex){pd.q=ex.q;pd.note=ex.note||'';$('#pnote').value=pd.note}syncPD();break;
  case'sw':pd.q=+a.dataset.w;syncPD();break;
- case'sq':{const p=M[pd.id];pd.q=Math.max(stp(p),Math.round((pd.q+stp(p)*+a.dataset.d)*2)/2);syncPD();break}
+ case'sq':{const p=M[pd.id];pd.q=Math.max(stp(p),rq(pd.q+stp(p)*+a.dataset.d,p));syncPD();break}
  case'sadd':case'buynow':{const p=M[pd.id];if(!p||out(p))break;if(p.cuts&&!pd.cut){$$('#cuts .opt').forEach(b=>{b.classList.remove('err');void b.offsetWidth;b.classList.add('err')});$('#cuts').scrollIntoView({block:'center',behavior:RM?'auto':'smooth'});toast('اختار القطعية الأول',{icon:'steak'});break}
   const k=lineKey(p.id,pd.cut),ex=cart.find(l=>l.k===k);if(act==='sadd'&&ex&&ex.q===pd.q&&(ex.note||'')===pd.note){location.hash='cart';break}
   setQ(p.id,pd.q,pd.cut,pd.note);commit();if(act==='buynow'){location.hash='checkout';break}fly($('#gimg'));toast(ex?`اتحدثت ${p.n} في السلة`:`اتضاف ${fq(pd.q,p)} ${p.n}`,{img:pimg(p),href:'#cart',link:'عرض السلة'});break}
@@ -1338,7 +1341,7 @@ document.addEventListener('click',e=>{
  case'search':openSearch();break;
  case'sclose':case'close':closeAll();break;
  case'sfill':$('#sq').value=a.dataset.v;renderSearch();$('#sq').focus();break;
- case'l+':case'l-':{const l=cart.find(x=>x.k===a.dataset.k);if(!l)break;const d=act==='l+'?1:-1;if(l.t==='i'){const p=M[l.id];l.q=Math.round((l.q+d*stp(p))*2)/2;if(l.q<=0)cart=cart.filter(x=>x!==l)}else{l.q+=d;if(l.q<=0)cart=cart.filter(x=>x!==l)}commit();break}
+ case'l+':case'l-':{const l=cart.find(x=>x.k===a.dataset.k);if(!l)break;const d=act==='l+'?1:-1;if(l.t==='i'){const p=M[l.id];l.q=rq(l.q+d*stp(p),p);if(l.q<=0)cart=cart.filter(x=>x!==l)}else{l.q+=d;if(l.q<=0)cart=cart.filter(x=>x!==l)}commit();break}
  case'lrm':{const l=cart.find(x=>x.k===a.dataset.k);if(!l)break;const i=cart.indexOf(l);cart.splice(i,1);commit();toast(l.t==='i'?`اتشال ${M[l.id].n}`:'اتشال البوكس',{img:pimg(M[l.t==='i'?l.id:l.items[0]]),act:'رجّعه',fn:()=>{cart.splice(Math.min(i,cart.length),0,l);commit()}});break}
  case'lnote':{const l=cart.find(x=>x.k===a.dataset.k);if(!l)break;const host=a.parentElement;if($('textarea',host))break;const ta=document.createElement('textarea');ta.className='note';ta.style.marginTop='8px';ta.rows=2;ta.placeholder='مثلاً: قسّمها نص كيلو في كل كيس';ta.value=l.note||'';const ok=document.createElement('button');ok.className='btn btn-ghost sm';ok.style.marginTop='8px';ok.textContent='احفظ الملاحظة';ok.onclick=()=>{l.note=ta.value.trim();commit();toast('اتحفظت الملاحظة',{icon:'edit'})};host.append(ta,ok);ta.focus();break}
  case'slot':case'pay':form[act]=a.dataset.v;sv('pa2_form',form);$$(`[data-act="${act}"]`).forEach(b=>b.classList.toggle('on',b===a));break;
