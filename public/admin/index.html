@@ -714,7 +714,7 @@ document.addEventListener('click',async e=>{const a=e.target.closest('[data-act]
  case'lidel':{const k=a.closest('[data-list]').dataset.list;cat.settings[k].splice(+a.dataset.i,1);dirtyCheck();render(true);break}
  }});
 addEventListener('beforeunload',e=>{if(dirty()){e.preventDefault();e.returnValue=''}});
-const DEV_URL='';if(/^https:\/\//.test(DEV_URL))$('#devlink').href=DEV_URL;
+const DEV_URL='https://aboalazm-os.vercel.app/';if(/^https:\/\//.test(DEV_URL))$('#devlink').href=DEV_URL;
 boot();
 }
 </script>

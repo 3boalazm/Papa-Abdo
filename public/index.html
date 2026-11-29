@@ -1383,7 +1383,7 @@ function confetti(){if(RM)return;const cv=document.createElement('canvas');cv.cl
  if(!seen&&!RM){const s=document.createElement('div');s.className='splash';s.setAttribute('aria-hidden','true');s.innerHTML='<div class="sp"><img src="img/badge.webp" alt=""><b>بابا عبده</b><span>وجهتك لعالم اللحوم</span></div>';document.body.append(s);const hide=()=>{s.classList.add('out');setTimeout(()=>s.remove(),520)};s.addEventListener('click',hide);setTimeout(hide,1500)}}
 
 /* developer credit */
-const DEV_URL='';
+const DEV_URL='https://aboalazm-os.vercel.app/';
 if(/^https:\/\//.test(DEV_URL))$('#devlink').href=DEV_URL;
 /* ===== boot: paint fast, then switch to the live catalog ===== */
 function rerenderLive(){if(!view||view==='checkout')return;const y=scrollY;$('#app').innerHTML=V[view](curArg);after(view,true);scrollTo(0,y)}
